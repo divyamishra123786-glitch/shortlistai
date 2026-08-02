@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ShortlistAI — Recruiter Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #111827; --navy-soft: #374151; --bg: #F6F7F9; --card: #FFFFFF; --border: #E5E7EB;
+    --indigo: #4338CA; --indigo-soft: #EEF2FF;
+    --green: #0F9D78; --green-soft: #ECFDF5;
+    --red: #DC2626; --red-soft: #FEF2F2;
+    --amber: #B45309; --amber-soft: #FFFBEB;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--navy); font-family: 'Inter', sans-serif; line-height: 1.6; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .brand-mark { width: 28px; height: 28px; border-radius: 7px; background: var(--indigo); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; color: white;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; }
+  .brand-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+  .tagline { color: var(--navy-soft); font-size: 15px; margin: 0 0 32px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 40px; }
+  .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .stat-num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 24px; }
+  .stat-label { font-size: 12px; color: var(--navy-soft); margin-top: 2px; }
+
+  .step-eyebrow { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 600; color: var(--indigo); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .step-eyebrow .num { width: 20px; height: 20px; border-radius: 50%; background: var(--indigo-soft);
+    display: flex; align-items: center; justify-content: center; font-size: 11px; }
+  h2 { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 20px; margin: 0 0 18px; letter-spacing: -0.01em; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 28px; margin-bottom: 28px; }
+
+  label { display: block; font-size: 13px; font-weight: 500; color: var(--navy-soft); margin: 0 0 6px; }
+  input[type=text], input:not([type]), textarea, select {
+    width: 100%; border: 1px solid var(--border); border-radius: 9px; padding: 11px 13px;
+    font-family: 'Inter', sans-serif; font-size: 14px; color: var(--navy); background: var(--bg); margin-bottom: 16px;
+  }
+  textarea { resize: vertical; min-height: 96px; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--indigo); outline-offset: 1px; background: white; }
+
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  input[type=file] { font-size: 13px; flex: 1; min-width: 180px; }
+
+  button { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 14px; border: none; border-radius: 9px;
+    padding: 11px 20px; cursor: pointer; background: var(--indigo); color: white; transition: opacity 0.15s; }
+  button:hover { opacity: 0.88; }
+  button.ghost { background: var(--navy); }
+  button.toggle { background: var(--bg); color: var(--navy); border: 1px solid var(--border); }
+  button.toggle.active { background: var(--indigo); color: white; }
+
+  .status { font-size: 13px; color: var(--navy-soft); margin-top: 14px; display: none; }
+  .status.show { display: block; }
+  .status .chip { display: inline-block; background: var(--green-soft); color: var(--green);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin: 2px 4px 2px 0; }
+
+  .result-card { border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 14px;
+    display: flex; gap: 18px; align-items: flex-start; cursor: pointer; transition: border-color 0.15s; }
+  .result-card:hover { border-color: var(--indigo); }
+  .ring { flex-shrink: 0; position: relative; width: 56px; height: 56px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-weight: 600; font-size: 13px; }
+  .result-body { flex: 1; }
+  .result-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+  .result-name { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 16px; margin: 0; display: flex; align-items: center; gap: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip-skill { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
+  .chip-skill.matched { background: var(--green-soft); color: var(--green); }
+  .chip-skill.missing { background: var(--red-soft); color: var(--red); }
+  .reasoning { font-size: 13px; color: var(--navy-soft); margin: 0; padding-left: 18px; }
+  .reasoning li { margin-bottom: 3px; }
+  select.status-select { width: auto; margin: 0; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+
+  .empty { color: var(--navy-soft); font-size: 14px; padding: 8px 0; }
+  .ai-badge { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600; padding: 2px 7px;
+    border-radius: 5px; background: var(--indigo-soft); color: var(--indigo); }
+
+  .rec-badge { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 6px; margin-top: 4px; }
+  .rec-badge.strong { background: var(--green-soft); color: var(--green); }
+  .rec-badge.medium { background: var(--amber-soft); color: var(--amber); }
+  .rec-badge.weak { background: var(--red-soft); color: var(--red); }
+  .analysis-row { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 4px; }
+  .analysis-col { flex: 1; min-width: 180px; }
+  .analysis-col h4 { font-size: 12px; font-weight: 600; margin: 0 0 8px; color: var(--navy-soft); }
+  .analysis-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+  .analysis-list li { margin-bottom: 6px; display: flex; gap: 6px; }
+  .analysis-list.strengths li { color: var(--green); }
+  .analysis-list.weaknesses li { color: var(--red); }
+
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 24px; margin-bottom: 40px; }
+  .chart-card h3 { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 15px; margin: 0 0 16px; }
+  .chart-wrap { max-width: 100%; height: 220px; }
+
+  /* Candidate Detail Modal */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(17,24,39,0.5);
+    align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-overlay.show { display: flex; }
+  .modal-box { background: var(--card); border-radius: 16px; max-width: 640px; width: 100%;
+    max-height: 85vh; overflow-y: auto; padding: 32px; position: relative; }
+  .modal-close { position: absolute; top: 20px; right: 20px; background: var(--bg); color: var(--navy);
+    border: 1px solid var(--border); width: 32px; height: 32px; border-radius: 8px; padding: 0;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .modal-header { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+  .modal-name { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; margin: 0; }
+  .star-btn { background: none; border: none; font-size: 22px; padding: 0; cursor: pointer; line-height: 1; }
+  .modal-sub { color: var(--navy-soft); font-size: 13px; margin: 4px 0 24px; }
+  .modal-section { margin-bottom: 22px; }
+  .modal-section h3 { font-family: 'JetBrains Mono', monospace; font-size: 12px; text-transform: uppercase;
+    letter-spacing: 0.06em; color: var(--indigo); margin: 0 0 10px; }
+  .modal-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-secondary { background: var(--bg); color: var(--navy); border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">
+    <div class="brand-mark">S</div>
+    <div class="brand-name">ShortlistAI</div>
+  </div>
+  <p class="tagline">Right candidates, faster — with reasons you can trust.</p>
+
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card"><div class="stat-num" id="statJobs">0</div><div class="stat-label">Open roles</div></div>
+    <div class="stat-card"><div class="stat-num" id="statCandidates">0</div><div class="stat-label">Candidates</div></div>
+    <div class="stat-card"><div class="stat-num" id="statInterview">0</div><div class="stat-label">In interview</div></div>
+    <div class="stat-card"><div class="stat-num" id="statSelected">0</div><div class="stat-label">Selected</div></div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Candidates by status</h3>
+    <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+  </div>
+
+  <div class="step-eyebrow"><span class="num">1</span>Job description</div>
+  <div class="card">
+    <h2>What role are you hiring for?</h2>
+    <label for="jobSelect">Existing roles</label>
+    <select id="jobSelect" onchange="switchJob()">
+      <option value="">— New role —</option>
+    </select>
+    <label for="jdTitle">Job title</label>
+    <input type="text" id="jdTitle" placeholder="Backend Developer" />
+    <label for="jdText">Full description</label>
+    <textarea id="jdText" placeholder="We need a Backend Developer with 3+ years experience in Python, Django, and PostgreSQL..."></textarea>
+    <button onclick="submitJD()">Save job description</button>
+    <div class="status" id="jdStatus"></div>
+  </div>
+
+  <div class="step-eyebrow"><span class="num">2</span>Candidates</div>
+  <div class="card">
+    <h2>Upload a resume</h2>
+    <label for="candName">Candidate name</label>
+    <input type="text" id="candName" placeholder="e.g. Rahul Sharma" />
+    <div class="row">
+      <input type="file" id="resumeFile" accept=".pdf,.docx,.txt" />
+      <button onclick="submitResume()">Upload resume</button>
+    </div>
+    <div class="status" id="resumeStatus"></div>
+  </div>
+
+  <div class="step-eyebrow"><span class="num">3</span>Results</div>
+  <div class="card">
+    <h2>Ranked shortlist</h2>
+    <div class="row" style="margin-bottom: 4px;">
+      <button class="toggle active" id="btnKeyword" onclick="setMode('keyword')">Keyword matching</button>
+      <button class="toggle" id="btnAI" onclick="setMode('ai')">Claude AI matching <span class="ai-badge">needs API key</span></button>
+    </div>
+    <button class="ghost" onclick="loadMatches()" style="margin-top: 14px;">Refresh matches</button>
+    <button class="btn-secondary" onclick="exportCSV()" style="margin-top: 14px;">Export CSV</button>
+
+    <div class="row" style="margin-top: 20px;">
+      <input type="text" id="searchInput" placeholder="Search candidate by name..." oninput="renderResults()" style="margin-bottom:0; flex:2; min-width: 200px;" />
+      <select id="sortSelect" onchange="renderResults()" style="margin-bottom:0; flex:1; min-width: 160px;">
+        <option value="scoreDesc">Sort: Highest Score</option>
+        <option value="scoreAsc">Sort: Lowest Score</option>
+        <option value="nameAsc">Sort: Name (A-Z)</option>
+      </select>
+    </div>
+
+    <div id="results" style="margin-top:20px;">
+      <p class="empty">Upload a job description and at least one resume, then refresh matches.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Candidate Detail Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOnBackdrop(event)">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<script>
+const BASE_URL = "https://shortlistai-backend.onrender.com"; // your Render backend URL — update this if your Render URL is different
+const API = `${BASE_URL}/api`;
+let currentJobId = null;
+let mode = "keyword";
+let allResults = [];
+
+function ringSVG(score) {
+  const r = 22, c = 2 * Math.PI * r;
+  const offset = c - (Math.max(0, Math.min(score, 100)) / 100) * c;
+  const color = score >= 70 ? "#0F9D78" : score >= 40 ? "#B45309" : "#DC2626";
+  return `<svg width="56" height="56">
+    <circle cx="28" cy="28" r="${r}" fill="none" stroke="#E5E7EB" stroke-width="5"/>
+    <circle cx="28" cy="28" r="${r}" fill="none" stroke="${color}" stroke-width="5"
+      stroke-dasharray="${c}" stroke-dashoffset="${offset}" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById("btnKeyword").className = "toggle" + (m === "keyword" ? " active" : "");
+  document.getElementById("btnAI").className = "toggle" + (m === "ai" ? " active" : "");
+}
+
+async function refreshJobList() {
+  const res = await fetch(`${API}/jd`);
+  const jobs = await res.json();
+  const select = document.getElementById("jobSelect");
+  select.innerHTML = '<option value="">— New role —</option>' +
+    jobs.map(j => `<option value="${j.id}">${j.title}</option>`).join("");
+  if (currentJobId) select.value = currentJobId;
+}
+
+function switchJob() {
+  const select = document.getElementById("jobSelect");
+  currentJobId = select.value || null;
+  if (currentJobId) loadMatches();
+}
+
+async function submitJD() {
+  const title = document.getElementById("jdTitle").value;
+  const rawText = document.getElementById("jdText").value;
+  if (!title || !rawText) return alert("Job title aur description dono bharo");
+
+  const res = await fetch(`${API}/jd`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title, rawText })
+  });
+  const data = await res.json();
+  currentJobId = data.id;
+  const el = document.getElementById("jdStatus");
+  el.className = "status show";
+  el.innerHTML = "Saved — detected skills: " +
+    (data.skills.length ? data.skills.map(s => `<span class="chip">${s}</span>`).join("") : "none");
+  await refreshJobList();
+  await refreshDashboard();
+}
+
+async function submitResume() {
+  const name = document.getElementById("candName").value;
+  const file = document.getElementById("resumeFile").files[0];
+  if (!file) return alert("Resume file select karo");
+
+  const formData = new FormData();
+  formData.append("name", name);
+  formData.append("resume", file);
+
+  const res = await fetch(`${API}/resume`, { method: "POST", body: formData });
+  const data = await res.json();
+  const el = document.getElementById("resumeStatus");
+  el.className = "status show";
+  el.innerHTML = "Uploaded — detected skills: " +
+    (data.skills.length ? data.skills.map(s => `<span class="chip">${s}</span>`).join("") : "none");
+  await refreshDashboard();
+}
+
+async function updateStatus(applicationId, status) {
+  await fetch(`${API}/applications/${applicationId}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status })
+  });
+  await refreshDashboard();
+}
+
+async function loadMatches() {
+  if (!currentJobId) return alert("Pehle job description save karo ya select karo");
+  const container = document.getElementById("results");
+  container.innerHTML = '<p class="empty">Loading...</p>';
+
+  const url = mode === "ai" ? `${API}/match/${currentJobId}/ai` : `${API}/match/${currentJobId}`;
+  const options = mode === "ai" ? { method: "POST" } : {};
+  const res = await fetch(url, options);
+  const data = await res.json();
+
+  if (data.error) {
+    container.innerHTML = `<p class="empty">${data.error}</p>`;
+    return;
+  }
+
+  allResults = data.results || [];
+  renderResults();
+  await refreshDashboard();
+}
+
+function renderResults() {
+  const container = document.getElementById("results");
+
+  if (!allResults.length) {
+    container.innerHTML = '<p class="empty">Koi candidate upload nahi hua abhi tak.</p>';
+    return;
+  }
+
+  const query = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+  const sortBy = document.getElementById("sortSelect")?.value || "scoreDesc";
+
+  let filtered = allResults.filter(r => r.candidateName.toLowerCase().includes(query));
+
+  filtered = [...filtered].sort((a, b) => {
+    if (sortBy === "scoreDesc") return b.score - a.score;
+    if (sortBy === "scoreAsc") return a.score - b.score;
+    if (sortBy === "nameAsc") return a.candidateName.localeCompare(b.candidateName);
+    return 0;
+  });
+
+  if (!filtered.length) {
+    container.innerHTML = '<p class="empty">Is naam se koi candidate nahi mila.</p>';
+    return;
+  }
+
+  const statuses = ["Applied", "Screened", "Interview", "Selected", "Rejected"];
+
+  container.innerHTML = filtered.map(r => {
+    const rec = getRecommendation(r.score);
+    return `
+    <div class="result-card" onclick="openCandidateModal('${r.applicationId}')">
+      <div class="ring">
+        ${ringSVG(r.score)}
+        <div class="ring-label">${Math.round(r.score)}</div>
+      </div>
+      <div class="result-body">
+        <div class="result-top">
+          <p class="result-name">${r.favorite ? "⭐" : ""} ${r.candidateName}</p>
+          <select class="status-select" onclick="event.stopPropagation()" onchange="updateStatus('${r.applicationId}', this.value)">
+            ${statuses.map(s => `<option value="${s}" ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}
+          </select>
+        </div>
+        <span class="rec-badge ${rec.cls}">${rec.label}</span>
+        <div class="chips" style="margin-top:10px;">
+          ${(r.matchedSkills || []).map(s => `<span class="chip-skill matched">${s}</span>`).join("")}
+          ${(r.missingSkills || []).map(s => `<span class="chip-skill missing">${s}</span>`).join("")}
+        </div>
+        <ul class="reasoning">
+          ${r.reasons.map(reason => `<li>${reason}</li>`).join("")}
+        </ul>
+      </div>
+    </div>
+  `;
+  }).join("");
+}
+
+function exportCSV() {
+  const query = (document.getElementById("searchInput")?.value || "").toLowerCase().trim();
+  const sortBy = document.getElementById("sortSelect")?.value || "scoreDesc";
+
+  let filtered = allResults.filter(r => r.candidateName.toLowerCase().includes(query));
+  filtered = [...filtered].sort((a, b) => {
+    if (sortBy === "scoreDesc") return b.score - a.score;
+    if (sortBy === "scoreAsc") return a.score - b.score;
+    if (sortBy === "nameAsc") return a.candidateName.localeCompare(b.candidateName);
+    return 0;
+  });
+
+  if (!filtered.length) return alert("Export karne ke liye koi candidate nahi hai");
+
+  const escapeCSV = (val) => `"${String(val).replace(/"/g, '""')}"`;
+
+  const header = ["Name", "Score", "Recommendation", "Status", "Matched Skills", "Missing Skills", "Notes"];
+  const rows = filtered.map(r => [
+    r.candidateName,
+    Math.round(r.score),
+    getRecommendation(r.score).label,
+    r.status,
+    (r.matchedSkills || []).join("; "),
+    (r.missingSkills || []).join("; "),
+    r.notes || ""
+  ]);
+
+  const csvContent = [header, ...rows].map(row => row.map(escapeCSV).join(",")).join("\n");
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "shortlistai_candidates.csv";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+function getRecommendation(score) {
+  if (score >= 75) return { label: "Recommended for Interview", cls: "strong" };
+  if (score >= 45) return { label: "Needs Review", cls: "medium" };
+  return { label: "Not a Strong Match", cls: "weak" };
+}
+
+function openCandidateModal(applicationId) {
+  const r = allResults.find(x => x.applicationId === applicationId);
+  if (!r) return;
+
+  const statuses = ["Applied", "Screened", "Interview", "Selected", "Rejected"];
+  const resumeBtn = r.resumeUrl
+    ? `<a href="${BASE_URL}${r.resumeUrl}" target="_blank"><button class="btn-secondary">View Resume</button></a>`
+    : "";
+  const rec = getRecommendation(r.score);
+
+  document.getElementById("modalBox").innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-header">
+      <p class="modal-name">${r.candidateName}</p>
+      <button class="star-btn" onclick="toggleFavorite('${r.applicationId}', ${!r.favorite})">${r.favorite ? "⭐" : "☆"}</button>
+    </div>
+    <p class="modal-sub">AI Score: ${Math.round(r.score)} / 100 &nbsp;•&nbsp; Source: ${r.source}</p>
+    <span class="rec-badge ${rec.cls}">${rec.label}</span>
+
+    <div class="modal-section" style="margin-top: 22px;">
+      <h3>Status</h3>
+      <select class="status-select" onchange="updateStatus('${r.applicationId}', this.value); closeModal();">
+        ${statuses.map(s => `<option value="${s}" ${s === r.status ? "selected" : ""}>${s}</option>`).join("")}
+      </select>
+    </div>
+
+    <div class="modal-section">
+      <h3>AI Analysis</h3>
+      <div class="analysis-row">
+        <div class="analysis-col">
+          <h4>Strengths</h4>
+          <ul class="analysis-list strengths">
+            ${(r.matchedSkills || []).length
+              ? r.matchedSkills.map(s => `<li>✔ ${s}</li>`).join("")
+              : '<li style="color:var(--navy-soft)">No specific strengths detected</li>'}
+          </ul>
+        </div>
+        <div class="analysis-col">
+          <h4>Weaknesses</h4>
+          <ul class="analysis-list weaknesses">
+            ${(r.missingSkills || []).length
+              ? r.missingSkills.map(s => `<li>✖ ${s}</li>`).join("")
+              : '<li style="color:var(--navy-soft)">No major gaps detected</li>'}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-section">
+      <h3>Reasoning</h3>
+      <ul class="reasoning">${r.reasons.map(x => `<li>${x}</li>`).join("")}</ul>
+    </div>
+
+    <div class="modal-section">
+      <h3>Recruiter Notes</h3>
+      <textarea id="notesInput" placeholder="e.g. Strong Java, need DSA round...">${r.notes || ""}</textarea>
+      <button onclick="saveNotes('${r.applicationId}')">Save notes</button>
+    </div>
+
+    <div class="modal-actions">${resumeBtn}</div>
+  `;
+  document.getElementById("modalOverlay").classList.add("show");
+}
+
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("show");
+}
+
+function closeModalOnBackdrop(e) {
+  if (e.target.id === "modalOverlay") closeModal();
+}
+
+async function toggleFavorite(applicationId, favorite) {
+  await fetch(`${API}/applications/${applicationId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ favorite })
+  });
+  await loadMatches();
+  openCandidateModal(applicationId);
+}
+
+async function saveNotes(applicationId) {
+  const notes = document.getElementById("notesInput").value;
+  await fetch(`${API}/applications/${applicationId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ notes })
+  });
+  await loadMatches();
+  alert("Notes saved!");
+}
+
+let statusChartInstance = null;
+
+async function refreshDashboard() {
+  const res = await fetch(`${API}/dashboard`);
+  const data = await res.json();
+  document.getElementById("statJobs").innerText = data.totalJobs;
+  document.getElementById("statCandidates").innerText = data.totalCandidates;
+  document.getElementById("statInterview").innerText = data.statusCounts.Interview || 0;
+  document.getElementById("statSelected").innerText = data.statusCounts.Selected || 0;
+  renderStatusChart(data.statusCounts || {});
+}
+
+function renderStatusChart(statusCounts) {
+  const labels = ["Applied", "Screened", "Interview", "Selected", "Rejected"];
+  const values = labels.map(s => statusCounts[s] || 0);
+  const ctx = document.getElementById("statusChart");
+  if (!ctx || typeof Chart === "undefined") return;
+
+  if (statusChartInstance) {
+    statusChartInstance.data.datasets[0].data = values;
+    statusChartInstance.update();
+    return;
+  }
+
+  statusChartInstance = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        data: values,
+        backgroundColor: ["#4338CA", "#6366F1", "#B45309", "#0F9D78", "#DC2626"],
+        borderRadius: 6,
+        maxBarThickness: 48
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: "#E5E7EB" } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+refreshJobList();
+refreshDashboard();
+</script>
+</body>
+</html>
